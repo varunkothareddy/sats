@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teacher Dashboard</title>
+    <style>
+        :root {
+            --primary-color: #1a237e;
+            --secondary-color: #4caf50;
+            --highlight-color: #ffeb3b; /* Bright yellow for highlighting */
+            --light-gray: #f8f9fa;
+            --text-color: #333;
+        }
+        body {
+            margin: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--light-gray);
+            color: var(--text-color);
+            display: flex;
+        }
+        .sidebar {
+            width: 260px;
+            background-color: var(--primary-color);
+            color: white;
+            height: 100vh;
+            padding: 20px;
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            flex-shrink: 0;
+        }
+        .sidebar-header { text-align: center; margin-bottom: 40px; }
+        .sidebar-header h2 { margin: 0; font-size: 22px; }
+        .sidebar-header p { margin: 5px 0 0; font-size: 16px; font-weight: 300; }
+        .sidebar-nav a { display: block; color: white; text-decoration: none; padding: 15px 20px; border-radius: 8px; margin-bottom: 10px; font-size: 16px; transition: background-color 0.3s; }
+        .sidebar-nav a.active, .sidebar-nav a:hover { background-color: rgba(255, 255, 255, 0.2); }
+        .logout-btn { margin-top: auto; width: 100%; padding: 12px; border-radius: 8px; border: none; background-color: #c62828; color: white; font-size: 16px; cursor: pointer; transition: background-color 0.3s ease; }
+        .logout-btn:hover { background-color: #a52121; }
+        .main-content {
+            flex-grow: 1;
+            padding: 30px;
+            overflow-y: auto;
+            height: 100vh;
+            box-sizing: border-box;
+        }
+        .view-switcher { margin-bottom: 20px; }
+        .view-switcher button {
+            padding: 10px 20px;
+            font-size: 16px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            background-color: #e0e0e0;
+            color: #555;
+            margin-right: 10px;
+            transition: all 0.3s;
+        }
+        .view-switcher button.active { background-color: var(--secondary-color); color: white; box-shadow: 0 2px 5px rgba(0,0,0,0.2); }
+        .content-view { display: none; }
+        .content-view.active { display: block; }
+        .timetable-container { background: white; border-radius: 12px; padding: 20px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { border: 1px solid #e0e0e0; padding: 10px; text-align: center; }
+        th { background-color: var(--primary-color); color: white; font-size: 14px; }
+        td { font-size: 12px; height: 70px; min-width: 120px;}
+        .time-col { font-weight: bold; background-color: #f5f5f5; }
+        .class-entry { background-color: #e3f2fd; padding: 8px; border-radius: 6px; font-weight: 500; height: 100%; box-sizing: border-box; }
+        .class-entry.highlight { background-color: var(--highlight-color); border: 2px solid #fbc02d; }
+        .class-entry .subject { display: block; color: #0d47a1; font-weight: bold; }
+        .class-entry .details { display: block; font-size: 11px; color: #555; margin-top: 4px; }
+        
+        /* List View Styles */
+        .schedule-list { list-style: none; padding: 0; }
+        .schedule-list li {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 16px;
+        }
+        .schedule-list .subject-name { font-weight: bold; color: var(--primary-color); }
+        .schedule-list .class-details { color: #555; text-align: right; }
+        .no-data-message { padding: 20px; text-align: center; color: #777; font-size: 18px; }
+    </style>
+</head>
+<body>
+    <div class="sidebar">
+        <div class="sidebar-header">
+            <h2 id="welcome-message">Welcome,</h2>
+            <p>Faculty Dashboard</p>
+        </div>
+        <nav class="sidebar-nav">
+            <a href="#" class="active">My Timetable</a>
+        </nav>
+        <button class="logout-btn" id="logout-btn">Logout</button>
+    </div>
+
+    <div class="main-content">
+        <h1>My Weekly Schedule</h1>
+
+        <div class="view-switcher">
+            <button id="grid-view-btn" class="active">Grid View</button>
+            <button id="list-view-btn">List View</button>
+        </div>
+
+        <div id="grid-view" class="content-view active">
+            <div class="timetable-container">
+                <table id="timetable">
+                    <thead>
+                        <tr>
+                            <th>Time</th><th>Monday</th><th>Tuesday</th><th>Wednesday</th><th>Thursday</th><th>Friday</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+                 <div id="grid-no-data" class="no-data-message" style="display: none;">Timetable has not been published by the admin yet.</div>
+            </div>
+        </div>
+
+        <div id="list-view" class="content-view">
+            <div class="timetable-container">
+                <ul id="schedule-list" class="schedule-list"></ul>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const loggedInUser = sessionStorage.getItem('loggedInUser');
+            if (!loggedInUser) {
+                window.location.href = 'login.html';
+                return;
+            }
+            
+            document.getElementById('welcome-message').textContent = `Welcome, ${loggedInUser}`;
+            document.getElementById('logout-btn').addEventListener('click', () => {
+                sessionStorage.removeItem('loggedInUser');
+                window.location.href = 'login.html';
+            });
+
+            // --- Load Master Timetable from Local Storage (created by Admin) ---
+            let masterTimetable = {};
+            const storedTimetable = localStorage.getItem('masterTimetable');
+            if (storedTimetable) {
+                try {
+                    masterTimetable = JSON.parse(storedTimetable);
+                } catch (e) {
+                    console.error("Error parsing timetable from localStorage", e);
+                }
+            }
+
+            const timeSlots = ["09-10", "10-11", "11-12", "12-13", "14-15", "15-16"];
+            const days = ["Mon", "Tue", "Wed", "Thu", "Fri"];
+
+            const gridViewBtn = document.getElementById('grid-view-btn');
+            const listViewBtn = document.getElementById('list-view-btn');
+            const gridView = document.getElementById('grid-view');
+            const listView = document.getElementById('list-view');
+
+            // --- VIEW SWITCHER LOGIC ---
+            gridViewBtn.addEventListener('click', () => {
+                gridView.classList.add('active');
+                listView.classList.remove('active');
+                gridViewBtn.classList.add('active');
+                listViewBtn.classList.remove('active');
+            });
+            listViewBtn.addEventListener('click', () => {
+                listView.classList.add('active');
+                gridView.classList.remove('active');
+                listViewBtn.classList.add('active');
+                gridViewBtn.classList.remove('active');
+            });
+
+            // --- RENDER GRID VIEW (HIGHLIGHTING) ---
+            function renderGridView(facultyName) {
+                const tableBody = document.querySelector('#timetable tbody');
+                tableBody.innerHTML = '';
+                if (Object.keys(masterTimetable).length === 0) {
+                    document.getElementById('timetable').style.display = 'none';
+                    document.getElementById('grid-no-data').style.display = 'block';
+                    return;
+                }
+                 document.getElementById('timetable').style.display = 'table';
+                 document.getElementById('grid-no-data').style.display = 'none';
+
+                timeSlots.forEach(slot => {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `<td class="time-col">${slot.replace('-',':00-')}:00</td>`;
+                    const hour = slot.substring(0, 2);
+                    days.forEach(day => {
+                        const cell = document.createElement('td');
+                        const key = `${day}-${hour}`;
+                        const classInfo = masterTimetable[key];
+                        if (classInfo) {
+                            const isUserClass = classInfo.faculty === facultyName;
+                            cell.innerHTML = `
+                                <div class="class-entry ${isUserClass ? 'highlight' : ''}">
+                                    <span class="subject">${classInfo.subject}</span>
+                                    <span class="details">${classInfo.class} | ${classInfo.room}</span>
+                                </div>`;
+                        }
+                        row.appendChild(cell);
+                    });
+                    tableBody.appendChild(row);
+                });
+            }
+
+            // --- RENDER LIST VIEW (DETAILED SCHEDULE) ---
+            function renderListView(facultyName) {
+                const list = document.getElementById('schedule-list');
+                list.innerHTML = '';
+                const userSchedule = [];
+
+                if (Object.keys(masterTimetable).length > 0) {
+                    days.forEach(day => {
+                        timeSlots.forEach(slot => {
+                            const hour = slot.substring(0, 2);
+                            const key = `${day}-${hour}`;
+                            const classInfo = masterTimetable[key];
+                            if (classInfo && classInfo.faculty === facultyName) {
+                                userSchedule.push({ day, slot, ...classInfo });
+                            }
+                        });
+                    });
+                }
+                
+                if (userSchedule.length === 0) {
+                    list.innerHTML = '<li class="no-data-message">You have no classes scheduled, or the timetable has not been published.</li>';
+                    return;
+                }
+
+                userSchedule.forEach(item => {
+                    const listItem = document.createElement('li');
+                    listItem.innerHTML = `
+                        <span class="subject-name">${item.subject}</span>
+                        <span class="class-details">
+                            ${item.class} | ${item.day} | ${item.slot.replace('-',':00 - ')}:00
+                        </span>`;
+                    list.appendChild(listItem);
+                });
+            }
+
+            // Initial render on page load
+            renderGridView(loggedInUser);
+            renderListView(loggedInUser);
+        });
+    </script>
+</body>
+</html>
+

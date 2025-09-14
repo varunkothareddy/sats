@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - Timetable Management System</title>
+    <style>
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f8f9fa;
+        }
+        .login-container {
+            background: white;
+            padding: 40px;
+            border-radius: 12px;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+            width: 100%;
+            max-width: 400px;
+            text-align: center;
+            overflow: hidden; /* To manage form transitions */
+        }
+        .form-container h1 {
+            color: #1a237e;
+            margin-bottom: 10px;
+        }
+        .form-container p {
+            color: #666;
+            margin-bottom: 30px;
+        }
+        .form-container input {
+            width: 100%;
+            padding: 12px;
+            margin-bottom: 20px;
+            border-radius: 8px;
+            border: 1px solid #ccc;
+            box-sizing: border-box;
+            font-size: 16px;
+        }
+        .form-container button {
+            width: 100%;
+            padding: 12px;
+            border-radius: 8px;
+            border: none;
+            background-color: #1a237e;
+            color: white;
+            font-size: 16px;
+            cursor: pointer;
+            transition: background-color 0.3s ease;
+        }
+        .form-container button:hover {
+            background-color: #0d124d;
+        }
+        .error-message {
+            color: #c62828;
+            margin-top: 15px;
+            display: none; /* Hidden by default */
+        }
+        .form-links {
+            margin-top: 20px;
+            display: flex;
+            justify-content: space-between;
+        }
+        .form-links a {
+            color: #1a237e;
+            text-decoration: none;
+            font-size: 14px;
+            cursor: pointer;
+        }
+        .form-links a:hover {
+            text-decoration: underline;
+        }
+        .form-wrapper {
+            display: none;
+        }
+        .form-wrapper.active {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <div class="login-container">
+        <!-- Login Form -->
+        <div id="login-wrapper" class="form-wrapper active">
+            <div class="form-container">
+                <h1>Login</h1>
+                <p>Please enter your credentials to proceed.</p>
+                <form id="login-form">
+                    <input type="text" id="username" placeholder="Username" required>
+                    <input type="password" id="password" placeholder="Password" required>
+                    <button type="submit">Login</button>
+                    <p id="login-error-message" class="error-message">Invalid username or password.</p>
+                </form>
+                <div class="form-links">
+                    <a href="#">Forgot Password?</a>
+                    <a id="show-register-link">Register</a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Register Form -->
+        <div id="register-wrapper" class="form-wrapper">
+            <div class="form-container">
+                <h1>Register</h1>
+                <p>Create a new faculty account.</p>
+                <form id="register-form">
+                    <input type="text" id="register-username" placeholder="Choose a Username" required>
+                    <input type="password" id="register-password" placeholder="Choose a Password" required>
+                    <button type="submit">Register</button>
+                </form>
+                 <div class="form-links">
+                    <a id="show-login-link">Back to Login</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const loginWrapper = document.getElementById('login-wrapper');
+            const registerWrapper = document.getElementById('register-wrapper');
+            const showRegisterLink = document.getElementById('show-register-link');
+            const showLoginLink = document.getElementById('show-login-link');
+            const loginForm = document.getElementById('login-form');
+            const registerForm = document.getElementById('register-form');
+            const loginErrorMessage = document.getElementById('login-error-message');
+
+            // --- Switch to Register View ---
+            showRegisterLink.addEventListener('click', function(e) {
+                e.preventDefault();
+                loginWrapper.classList.remove('active');
+                registerWrapper.classList.add('active');
+            });
+
+            // --- Switch back to Login View ---
+            showLoginLink.addEventListener('click', function(e) {
+                e.preventDefault();
+                registerWrapper.classList.remove('active');
+                loginWrapper.classList.add('active');
+            });
+
+            // --- Handle Login Submission ---
+            loginForm.addEventListener('submit', function(event) {
+                event.preventDefault();
+                const username = document.getElementById('username').value;
+                const password = document.getElementById('password').value;
+                loginErrorMessage.style.display = 'none';
+
+                // 1. Check for Admin credentials
+                if (username === 'admin' && password === 'admin123') {
+                    window.location.href = 'admin.html';
+                    return;
+                }
+
+                // 2. Check for Faculty credentials
+                const facultyAccounts = JSON.parse(localStorage.getItem('faculty_accounts')) || [];
+                const foundUser = facultyAccounts.find(acc => acc.username === username && acc.password === password);
+                
+                if (foundUser) {
+                    // Store user session and redirect
+                    sessionStorage.setItem('loggedInUser', username);
+                    window.location.href = 'teacher.html';
+                } else {
+                    loginErrorMessage.style.display = 'block';
+                }
+            });
+
+            // --- Handle Register Submission ---
+            registerForm.addEventListener('submit', function(event) {
+                event.preventDefault();
+                const username = document.getElementById('register-username').value.trim();
+                const password = document.getElementById('register-password').value.trim();
+
+                if (username && password) {
+                    const facultyAccounts = JSON.parse(localStorage.getItem('faculty_accounts')) || [];
+                    const userExists = facultyAccounts.some(acc => acc.username === username);
+
+                    if (userExists) {
+                        alert('Username already exists. Please choose another one.');
+                    } else {
+                        facultyAccounts.push({ username, password });
+                        localStorage.setItem('faculty_accounts', JSON.stringify(facultyAccounts));
+                        alert(`Registration successful for user: ${username}\nNow, please log in.`);
+                        registerForm.reset();
+                        showLoginLink.click();
+                    }
+                } else {
+                    alert('Please fill out all fields.');
+                }
+            });
+        });
+    </script>
+</body>
+</html>
+
